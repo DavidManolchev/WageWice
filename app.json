@@ -1,0 +1,25 @@
+{
+  "expo": {
+    "name": "WageWise",
+    "slug": "wagewise",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "light",
+    "scheme": "wagewise",
+    "ios": {
+      "supportsTablet": false,
+      "bundleIdentifier": "com.wagewise.app"
+    },
+    "android": {
+      "package": "com.wagewise.app",
+      "adaptiveIcon": {
+        "foregroundImage": "./assets/adaptive-icon.png",
+        "backgroundColor": "#0F766E"
+      }
+    },
+    "web": {
+      "favicon": "./assets/favicon.png"
+    }
+  }
+}
