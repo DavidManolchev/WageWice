@@ -1,15 +1,16 @@
 import { useHeaderHeight } from '@react-navigation/elements';
-import { useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { Alert, StyleSheet, Text, View } from 'react-native';
 
 import { getErrorMessage } from '../../api/client';
-import { createTransaction } from '../../api/transactionsApi';
+import { createTransaction, fetchTransaction, updateTransaction } from '../../api/transactionsApi';
 import Button from '../../components/Button';
 import Card from '../../components/Card';
 import CategoryPicker from '../../components/CategoryPicker';
 import DateField from '../../components/DateField';
 import FormScreen from '../../components/FormScreen';
 import SegmentedControl from '../../components/SegmentedControl';
+import { ErrorView, LoadingView } from '../../components/StateViews';
 import Stepper from '../../components/Stepper';
 import SwitchRow from '../../components/SwitchRow';
 import TextField from '../../components/TextField';
@@ -18,8 +19,13 @@ import { useForm } from '../../hooks/useForm';
 import { useMoney } from '../../hooks/useMoney';
 import type { AppScreenProps } from '../../navigation/types';
 import { colors, fontSize, radius, spacing } from '../../theme';
-import type { ExpenseCategory, TransactionInput, TransactionType } from '../../types/models';
-import { formatNumber, toDateKey } from '../../utils/format';
+import type {
+  ExpenseCategory,
+  Transaction,
+  TransactionInput,
+  TransactionType,
+} from '../../types/models';
+import { formatNumber, fromDateKey, toDateKey } from '../../utils/format';
 import { calculateIncome, HOURS_PER_LEAVE_DAY, paidHours } from '../../utils/income';
 import {
   maxDecimals,
@@ -40,14 +46,12 @@ type FormValues = {
   amount: string;
   date: Date;
   note: string;
-  // income
   calculate: boolean;
   hourlyRate: string;
   hoursWorked: string;
   daysWorked: number;
   paidLeaveDays: number;
   unpaidLeaveDays: number;
-  // expense
   category: ExpenseCategory | null;
   recurring: boolean;
   placeName: string;
@@ -138,6 +142,26 @@ function emptyValues(type: TransactionType): FormValues {
   };
 }
 
+function valuesFromTransaction(t: Transaction): FormValues {
+  const calculate = t.type === 'income' ? (t.calculated ?? !!t.hourlyRate) : true;
+  return {
+    ...emptyValues(t.type),
+    title: t.title,
+    amount: t.type === 'income' && calculate ? '' : String(t.amount),
+    date: fromDateKey(t.date),
+    note: t.note ?? '',
+    calculate,
+    hourlyRate: t.hourlyRate ? String(t.hourlyRate) : '',
+    hoursWorked: t.hoursWorked !== undefined ? String(t.hoursWorked) : '',
+    daysWorked: t.daysWorked ?? 0,
+    paidLeaveDays: t.paidLeaveDays ?? 0,
+    unpaidLeaveDays: t.unpaidLeaveDays ?? 0,
+    category: t.category ?? null,
+    recurring: !!t.recurring,
+    placeName: t.placeName ?? '',
+  };
+}
+
 function buildInput(v: FormValues, userId: string): TransactionInput {
   const base = {
     userId,
@@ -173,6 +197,7 @@ function buildInput(v: FormValues, userId: string): TransactionInput {
 
 export default function TransactionFormScreen({ navigation, route }: AppScreenProps<'TransactionForm'>) {
   const params = route.params;
+  const editId = params.mode === 'edit' ? params.id : null;
   const initialType = params.mode === 'create' ? params.type : 'expense';
 
   const { user } = useAuth();
@@ -180,9 +205,30 @@ export default function TransactionFormScreen({ navigation, route }: AppScreenPr
   const headerHeight = useHeaderHeight();
   const form = useForm<FormValues>(emptyValues(initialType), schema);
   const [saving, setSaving] = useState(false);
+  const [loadState, setLoadState] = useState<'ready' | 'loading' | 'error'>(
+    editId ? 'loading' : 'ready',
+  );
+  const [loadError, setLoadError] = useState('');
 
-  const { values, setValue, touch, errorFor } = form;
+  const { values, setValue, touch, errorFor, reset } = form;
   const income = values.type === 'income';
+
+  const loadEntry = useCallback(async () => {
+    if (!editId) return;
+    setLoadState('loading');
+    try {
+      const existing = await fetchTransaction(editId);
+      reset(valuesFromTransaction(existing));
+      setLoadState('ready');
+    } catch (error) {
+      setLoadError(getErrorMessage(error));
+      setLoadState('error');
+    }
+  }, [editId, reset]);
+
+  useEffect(() => {
+    loadEntry();
+  }, [loadEntry]);
 
   const changeType = (type: TransactionType) => {
     setValue('type', type);
@@ -199,7 +245,12 @@ export default function TransactionFormScreen({ navigation, route }: AppScreenPr
 
     setSaving(true);
     try {
-      await createTransaction(buildInput(values, user.id));
+      const input = buildInput(values, user.id);
+      if (editId) {
+        await updateTransaction(editId, input);
+      } else {
+        await createTransaction(input);
+      }
       navigation.goBack();
     } catch (error) {
       setSaving(false);
@@ -207,9 +258,14 @@ export default function TransactionFormScreen({ navigation, route }: AppScreenPr
     }
   };
 
+  if (loadState === 'loading') return <LoadingView message="Loading entry…" />;
+  if (loadState === 'error') return <ErrorView message={loadError} onRetry={loadEntry} />;
+
   return (
     <FormScreen keyboardVerticalOffset={headerHeight}>
-      <SegmentedControl options={TYPE_OPTIONS} value={values.type} onChange={changeType} />
+      {editId ? null : (
+        <SegmentedControl options={TYPE_OPTIONS} value={values.type} onChange={changeType} />
+      )}
 
       <Card title="General">
         <TextField
@@ -349,7 +405,11 @@ export default function TransactionFormScreen({ navigation, route }: AppScreenPr
         />
       </Card>
 
-      <Button title={income ? 'Save income' : 'Save expense'} onPress={handleSubmit} loading={saving} />
+      <Button
+        title={editId ? 'Save changes' : income ? 'Save income' : 'Save expense'}
+        onPress={handleSubmit}
+        loading={saving}
+      />
     </FormScreen>
   );
 }
