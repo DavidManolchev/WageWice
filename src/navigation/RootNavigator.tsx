@@ -1,6 +1,7 @@
 import { DefaultTheme, NavigationContainer } from '@react-navigation/native';
 
 import { useAuth } from '../context/AuthContext';
+import SplashScreen from '../screens/SplashScreen';
 import { colors } from '../theme';
 import AppNavigator from './AppNavigator';
 import AuthNavigator from './AuthNavigator';
@@ -18,7 +19,11 @@ const navTheme = {
 };
 
 export default function RootNavigator() {
-  const { user } = useAuth();
+  const { user, isRestoring } = useAuth();
+
+  if (isRestoring) {
+    return <SplashScreen />;
+  }
 
   return (
     <NavigationContainer theme={navTheme}>

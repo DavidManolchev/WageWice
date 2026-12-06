@@ -4,14 +4,14 @@ import { useAuth } from '../../context/AuthContext';
 import { colors, fontSize, radius, spacing } from '../../theme';
 
 export default function SettingsScreen() {
-  const { user, signOut } = useAuth();
+  const { user, logout } = useAuth();
 
   return (
     <View style={styles.container}>
       <Text style={styles.title}>{user?.name}</Text>
       <Text style={styles.subtitle}>{user?.email}</Text>
 
-      <Pressable style={styles.button} onPress={signOut}>
+      <Pressable style={styles.button} onPress={logout}>
         <Text style={styles.buttonText}>Log out</Text>
       </Pressable>
     </View>
