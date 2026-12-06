@@ -12,6 +12,7 @@ import { ErrorView, LoadingView } from '../../components/StateViews';
 import { getCategory, INCOME_EMOJI } from '../../constants/categories';
 import { useMoney } from '../../hooks/useMoney';
 import type { AppScreenProps } from '../../navigation/types';
+import { formatCoords, openInMaps } from '../../services/location';
 import { colors, fontSize, radius, shadow, spacing } from '../../theme';
 import type { Transaction } from '../../types/models';
 import { formatDate, formatNumber } from '../../utils/format';
@@ -68,6 +69,8 @@ export default function TransactionDetailsScreen({ navigation, route }: AppScree
 
   const isIncome = transaction.type === 'income';
   const category = getCategory(transaction.category);
+  const hasLocation =
+    typeof transaction.latitude === 'number' && typeof transaction.longitude === 'number';
   const effectiveRate =
     isIncome && transaction.hoursWorked ? transaction.amount / transaction.hoursWorked : null;
 
@@ -114,6 +117,26 @@ export default function TransactionDetailsScreen({ navigation, route }: AppScree
             <InfoRow label="Category" value={`${category.emoji} ${category.label}`} />
             <InfoRow label="Place" value={transaction.placeName || '—'} />
             <InfoRow label="Monthly recurring" value={transaction.recurring ? 'Yes' : 'No'} />
+            {hasLocation ? (
+              <>
+                <InfoRow
+                  label="Location"
+                  value={formatCoords(transaction.latitude as number, transaction.longitude as number)}
+                />
+                <Button
+                  title="🗺️ Open in Maps"
+                  variant="secondary"
+                  compact
+                  onPress={() =>
+                    openInMaps(
+                      transaction.latitude as number,
+                      transaction.longitude as number,
+                      transaction.placeName || transaction.title,
+                    )
+                  }
+                />
+              </>
+            ) : null}
           </Card>
         )}
 

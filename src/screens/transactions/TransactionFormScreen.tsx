@@ -9,6 +9,7 @@ import Card from '../../components/Card';
 import CategoryPicker from '../../components/CategoryPicker';
 import DateField from '../../components/DateField';
 import FormScreen from '../../components/FormScreen';
+import LocationField from '../../components/LocationField';
 import SegmentedControl from '../../components/SegmentedControl';
 import { ErrorView, LoadingView } from '../../components/StateViews';
 import Stepper from '../../components/Stepper';
@@ -55,6 +56,8 @@ type FormValues = {
   category: ExpenseCategory | null;
   recurring: boolean;
   placeName: string;
+  latitude: number | null;
+  longitude: number | null;
 };
 
 const TYPE_OPTIONS: { value: TransactionType; label: string }[] = [
@@ -139,6 +142,8 @@ function emptyValues(type: TransactionType): FormValues {
     category: null,
     recurring: false,
     placeName: '',
+    latitude: null,
+    longitude: null,
   };
 }
 
@@ -159,6 +164,8 @@ function valuesFromTransaction(t: Transaction): FormValues {
     category: t.category ?? null,
     recurring: !!t.recurring,
     placeName: t.placeName ?? '',
+    latitude: t.latitude ?? null,
+    longitude: t.longitude ?? null,
   };
 }
 
@@ -192,6 +199,8 @@ function buildInput(v: FormValues, userId: string): TransactionInput {
     category: v.category ?? 'other',
     recurring: v.recurring,
     placeName: v.placeName.trim(),
+    latitude: v.latitude,
+    longitude: v.longitude,
   };
 }
 
@@ -375,12 +384,17 @@ export default function TransactionFormScreen({ navigation, route }: AppScreenPr
             }}
             error={errorFor('category')}
           />
-          <TextField
-            label="Place (optional)"
-            placeholder="e.g. Kaufland, Stara Zagora"
-            value={values.placeName}
-            onChangeText={(text: string) => setValue('placeName', text)}
+          <LocationField
+            placeName={values.placeName}
+            latitude={values.latitude}
+            longitude={values.longitude}
+            onChangePlaceName={(text) => setValue('placeName', text)}
             onBlur={() => touch('placeName')}
+            onLocationChange={(place) => {
+              setValue('latitude', place?.latitude ?? null);
+              setValue('longitude', place?.longitude ?? null);
+              if (place) setValue('placeName', place.name.slice(0, 60));
+            }}
             error={errorFor('placeName')}
           />
           <SwitchRow
