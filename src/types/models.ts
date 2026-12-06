@@ -30,7 +30,7 @@ export interface Transaction {
   updatedAt?: string;
 
   calculated?: boolean;
-  hourlyRate?: number;
+  hourlyRate?: number | null;
   hoursWorked?: number;
   daysWorked?: number;
   paidLeaveDays?: number;

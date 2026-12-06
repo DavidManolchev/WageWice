@@ -75,6 +75,17 @@ export const maxDecimals =
     return decimals.length <= digits ? undefined : (message ?? `Use at most ${digits} decimals.`);
   };
 
+export const when =
+  <T>(condition: (values: T) => boolean, ...rules: Rule<T>[]): Rule<T> =>
+  (value, values) => {
+    if (!condition(values)) return undefined;
+    for (const rule of rules) {
+      const message = rule(value, values);
+      if (message) return message;
+    }
+    return undefined;
+  };
+
 export function validateForm<T extends Record<string, unknown>>(
   values: T,
   schema: Schema<T>,
