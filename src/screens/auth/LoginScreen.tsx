@@ -1,100 +1,100 @@
 import { useState } from 'react';
-import { ActivityIndicator, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { StyleSheet, Text, View } from 'react-native';
 
 import { getErrorMessage } from '../../api/client';
+import AuthHeader from '../../components/AuthHeader';
+import Button from '../../components/Button';
+import FormScreen from '../../components/FormScreen';
+import PasswordToggle from '../../components/PasswordToggle';
+import TextField from '../../components/TextField';
 import { useAuth } from '../../context/AuthContext';
+import { useForm } from '../../hooks/useForm';
 import type { AuthScreenProps } from '../../navigation/types';
 import { colors, fontSize, radius, spacing } from '../../theme';
+import { email, required, type Schema } from '../../utils/validation';
+
+type LoginValues = { email: string; password: string };
+
+const schema: Schema<LoginValues> = {
+  email: [required('Email is required.'), email()],
+  password: [required('Password is required.')],
+};
 
 export default function LoginScreen({ navigation }: AuthScreenProps<'Login'>) {
   const { login } = useAuth();
-  const [email, setEmail] = useState('');
-  const [password, setPassword] = useState('');
-  const [error, setError] = useState<string | null>(null);
+  const form = useForm<LoginValues>({ email: '', password: '' }, schema);
+  const [showPassword, setShowPassword] = useState(false);
+  const [serverError, setServerError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
 
   const handleLogin = async () => {
-    if (!email.trim() || !password) {
-      setError('Please enter your email and password.');
-      return;
-    }
-    setError(null);
+    if (!form.validate()) return;
+
+    setServerError(null);
     setSubmitting(true);
     try {
-      await login(email, password);
-    } catch (err) {
-      setError(getErrorMessage(err));
+      await login(form.values.email, form.values.password);
+    } catch (error) {
+      setServerError(getErrorMessage(error));
       setSubmitting(false);
     }
   };
 
   return (
-    <SafeAreaView style={styles.container}>
-      <View style={styles.content}>
-        <Text style={styles.title}>WageWise</Text>
-        <Text style={styles.subtitle}>Sign in to your account</Text>
+    <FormScreen edges={['top', 'bottom']} contentContainerStyle={styles.content}>
+      <AuthHeader title="Welcome back" subtitle="Log in to see your earnings and spending." />
 
-        <TextInput
-          style={styles.input}
-          placeholder="Email"
-          autoCapitalize="none"
-          keyboardType="email-address"
-          value={email}
-          onChangeText={setEmail}
-        />
-        <TextInput
-          style={styles.input}
-          placeholder="Password"
-          secureTextEntry
-          value={password}
-          onChangeText={setPassword}
-        />
+      <TextField
+        label="Email"
+        placeholder="you@example.com"
+        autoCapitalize="none"
+        autoComplete="email"
+        keyboardType="email-address"
+        returnKeyType="next"
+        value={form.values.email}
+        onChangeText={(text: string) => form.setValue('email', text)}
+        onBlur={() => form.touch('email')}
+        error={form.errorFor('email')}
+      />
 
-        {error ? <Text style={styles.error}>{error}</Text> : null}
+      <TextField
+        label="Password"
+        placeholder="Your password"
+        secureTextEntry={!showPassword}
+        autoComplete="password"
+        returnKeyType="done"
+        value={form.values.password}
+        onChangeText={(text: string) => form.setValue('password', text)}
+        onBlur={() => form.touch('password')}
+        onSubmitEditing={handleLogin}
+        error={form.errorFor('password')}
+        right={<PasswordToggle visible={showPassword} onToggle={() => setShowPassword((v) => !v)} />}
+      />
 
-        <Pressable style={styles.button} onPress={handleLogin} disabled={submitting}>
-          {submitting ? (
-            <ActivityIndicator color={colors.white} />
-          ) : (
-            <Text style={styles.buttonText}>Log in</Text>
-          )}
-        </Pressable>
+      {serverError ? (
+        <View style={styles.serverError}>
+          <Text style={styles.serverErrorText}>{serverError}</Text>
+        </View>
+      ) : null}
 
-        <Pressable onPress={() => navigation.navigate('Register')}>
-          <Text style={styles.link}>No account? Register</Text>
-        </Pressable>
+      <Button title="Log in" onPress={handleLogin} loading={submitting} />
+
+      <View style={styles.footer}>
+        <Text style={styles.footerText}>Don't have an account?</Text>
+        <Button title="Create one" variant="ghost" compact onPress={() => navigation.navigate('Register')} />
       </View>
-    </SafeAreaView>
+    </FormScreen>
   );
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: colors.background },
-  content: { flex: 1, justifyContent: 'center', padding: spacing.xl, gap: spacing.md },
-  title: { fontSize: fontSize.xxl, fontWeight: '800', color: colors.primary, textAlign: 'center' },
-  subtitle: {
-    fontSize: fontSize.md,
-    color: colors.textMuted,
-    textAlign: 'center',
-    marginBottom: spacing.md,
+  content: { justifyContent: 'center' },
+  serverError: {
+    backgroundColor: colors.expenseBg,
+    borderRadius: radius.sm,
+    padding: spacing.md,
   },
-  input: {
-    backgroundColor: colors.surface,
-    borderWidth: 1,
-    borderColor: colors.border,
-    borderRadius: radius.md,
-    paddingHorizontal: spacing.md,
-    paddingVertical: spacing.md,
-    fontSize: fontSize.md,
-  },
-  error: { color: colors.danger, textAlign: 'center' },
-  button: {
-    backgroundColor: colors.primary,
-    paddingVertical: spacing.md,
-    borderRadius: radius.md,
-    alignItems: 'center',
-  },
-  buttonText: { color: colors.white, fontWeight: '700', fontSize: fontSize.md },
-  link: { color: colors.primary, textAlign: 'center', fontWeight: '600' },
+  serverErrorText: { color: colors.expense, fontSize: fontSize.sm, textAlign: 'center' },
+  footer: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center' },
+  footerText: { color: colors.textMuted },
 });

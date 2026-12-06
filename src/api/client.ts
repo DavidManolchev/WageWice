@@ -13,11 +13,24 @@ export class ApiError extends Error {
   }
 }
 
-function messageForStatus(status: number) {
+function serverReason(text: string) {
+  let reason = text.trim();
+  try {
+    const parsed = JSON.parse(reason);
+    if (typeof parsed === 'string') reason = parsed;
+    else if (parsed && typeof parsed.message === 'string') reason = parsed.message;
+  } catch {
+  }
+  return reason.length > 160 ? `${reason.slice(0, 160)}…` : reason;
+}
+
+function messageForStatus(status: number, reason: string) {
   if (status === 404) return 'The requested item was not found.';
   if (status === 429) return 'Too many requests. Please wait a moment and try again.';
   if (status >= 500) return 'The server is not responding right now. Please try again later.';
-  return `Request failed with status ${status}.`;
+  return reason
+    ? `Request failed with status ${status}: ${reason}`
+    : `Request failed with status ${status}.`;
 }
 
 async function request<T>(path: string, method: Method = 'GET', body?: unknown): Promise<T> {
@@ -47,7 +60,11 @@ async function request<T>(path: string, method: Method = 'GET', body?: unknown):
   }
 
   if (!response.ok) {
-    throw new ApiError(messageForStatus(response.status), response.status);
+    const reason = serverReason(await response.text().catch(() => ''));
+    if (__DEV__) {
+      console.warn(`[api] ${method} ${path} -> ${response.status}`, reason);
+    }
+    throw new ApiError(messageForStatus(response.status, reason), response.status);
   }
 
   const text = await response.text();
