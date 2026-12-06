@@ -20,6 +20,8 @@ function normalize(raw: Transaction): Transaction {
     daysWorked: toOptionalNumber(raw.daysWorked),
     paidLeaveDays: toOptionalNumber(raw.paidLeaveDays),
     unpaidLeaveDays: toOptionalNumber(raw.unpaidLeaveDays),
+    latitude: toOptionalNumber(raw.latitude) ?? null,
+    longitude: toOptionalNumber(raw.longitude) ?? null,
   };
 }
 
