@@ -4,7 +4,7 @@ A React Native (Expo) app for people paid by the hour. Log your pay together wit
 
 ## 📦 Download the APK
 
-**➡️ [Download WageWise APK-TBD!!!](TBD)**
+**➡️ [Download WageWise APK](https://expo.dev/accounts/davidmanolchev/projects/wagewise/builds/109510f6-936b-419f-be9b-d9b9ecb4c096)**
 
 > Built with EAS Build (`preview` profile). Install it on an Android device and allow installs from unknown sources if asked.
 
