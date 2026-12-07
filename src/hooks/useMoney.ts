@@ -1,9 +1,9 @@
 import { useCallback } from 'react';
 
-import { DEFAULT_CURRENCY } from '../constants/currencies';
+import { usePreferences } from '../context/PreferencesContext';
 import { formatMoney } from '../utils/format';
 
 export function useMoney() {
-  // TODO: read the currency from user preferences once settings exist
-  return useCallback((amount: number) => formatMoney(amount, DEFAULT_CURRENCY), []);
+  const { currency } = usePreferences();
+  return useCallback((amount: number) => formatMoney(amount, currency), [currency]);
 }

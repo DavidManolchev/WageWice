@@ -28,6 +28,12 @@
         {
           "locationWhenInUsePermission": "WageWise uses your location to remember where you made a payment."
         }
+      ],
+      [
+        "expo-local-authentication",
+        {
+          "faceIDPermission": "Allow WageWise to use Face ID to unlock the app."
+        }
       ]
     ]
   }

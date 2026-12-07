@@ -1,6 +1,8 @@
 import { DefaultTheme, NavigationContainer } from '@react-navigation/native';
+import { StyleSheet, View } from 'react-native';
 
 import { useAuth } from '../context/AuthContext';
+import LockScreen from '../screens/LockScreen';
 import SplashScreen from '../screens/SplashScreen';
 import { colors } from '../theme';
 import AppNavigator from './AppNavigator';
@@ -19,16 +21,22 @@ const navTheme = {
 };
 
 export default function RootNavigator() {
-  const { user, isRestoring } = useAuth();
+  const { user, isRestoring, isLocked } = useAuth();
 
   if (isRestoring) {
     return <SplashScreen />;
   }
 
   return (
-    <NavigationContainer theme={navTheme}>
-      {/* Protected routes: the app stack only exists while a user is signed in. */}
-      {user ? <AppNavigator /> : <AuthNavigator />}
-    </NavigationContainer>
+    <View style={styles.root}>
+      <NavigationContainer theme={navTheme}>
+        {user ? <AppNavigator /> : <AuthNavigator />}
+      </NavigationContainer>
+      {user && isLocked ? <LockScreen /> : null}
+    </View>
   );
 }
+
+const styles = StyleSheet.create({
+  root: { flex: 1 },
+});
